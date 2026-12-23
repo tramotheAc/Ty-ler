@@ -86,6 +86,9 @@ main .group:first-child{padding-top:24px}
 .app img.logo,.sw img.logo,.picker img.logo{width:64%;height:64%;object-fit:contain;display:block;border-radius:6px}
 .app.fill img.logo,.sw.fill img.logo{width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .app.has-logo,.sw.has-logo{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+/* mode sombre : plaque claire derrière les logos pour garder lisibles les logos noirs ou transparents */
+:root[data-theme="dark"] .app.has-logo,:root[data-theme="dark"] .sw.has-logo,:root[data-theme="dark"] .logo-prev.has-logo{background:#f4f3fb;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .app.has-logo,:root:not([data-theme="light"]) .sw.has-logo,:root:not([data-theme="light"]) .logo-prev.has-logo{background:#f4f3fb;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}}
 .sw.has-logo,.sw.fill{overflow:hidden}
 .app.fill{overflow:hidden}
 .logo-box{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
@@ -447,9 +450,10 @@ const ICON_NAMES={bulb:'Ampoule',nib:'Plume',palette:'Palette',text:'Typo',shape
 const PICKABLE=Object.keys(ICON_NAMES);
 const svgWrap=i=>'<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+i+'</svg>';
 
-const COLORS={inspi:'#4338ca',couleur:'#db2777',typo:'#475569',icones:'#7c3aed',"3d":'#2563eb',anim:'#ca8a04',skills:'#16a34a'};
-const DEFAULT={v:4,
+const COLORS={actu:'#dc2626',inspi:'#4338ca',couleur:'#db2777',typo:'#475569',icones:'#7c3aed',"3d":'#2563eb',anim:'#ca8a04',skills:'#16a34a'};
+const DEFAULT={v:5,
   categories:[
+    {id:'actu',name:'Actualité',icon:'globe',color:COLORS.actu},
     {id:'inspi',name:'Inspiration, logos & mockups',icon:'bulb',color:COLORS.inspi,subs:[{id:'inspi-gen',name:'Inspiration'},{id:'inspi-logo',name:'Logo & identité'},{id:'inspi-mock',name:'Mockups'}]},
     {id:'couleur',name:'Couleurs',icon:'palette',color:COLORS.couleur},
     {id:'typo',name:'Typographie',icon:'text',color:COLORS.typo},
@@ -459,6 +463,7 @@ const DEFAULT={v:4,
     {id:'skills',name:'Skills IA',icon:'cap',color:COLORS.skills}
   ],
   sites:[
+    {id:'actuia',name:'ActuIA',url:'https://www.actuia.com/',desc:"Média francophone sur l'intelligence artificielle : actualités, outils et analyses.",cats:['actu'],tags:['ia','actualité','veille']},
     {id:'phosphor',name:'Phosphor Icons',url:'https://phosphoricons.com',desc:"Famille d'icônes open source cohérente, déclinée en six graisses, pour interfaces et sites.",cats:['icones'],tags:['svg','open source','ui']},
     {id:'anime',name:'Anime.js',url:'https://animejs.com/',desc:"Librairie JavaScript légère pour animer CSS, SVG et DOM avec des timelines précises.",cats:['anim'],tags:['javascript','svg','timeline']},
     {id:'coolors',name:'Coolors',url:'https://coolors.co/',desc:"Générateur de palettes : génère, verrouille les teintes à garder, exporte.",cats:['couleur'],tags:['palette','générateur']},
@@ -482,7 +487,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 function normalize(d){
   const b=clone(DEFAULT);
   if(!d||typeof d!=='object')return b;
-  const o={v:4,categories:Array.isArray(d.categories)?d.categories:b.categories,sites:Array.isArray(d.sites)?d.sites:b.sites,
+  const o={v:5,categories:Array.isArray(d.categories)?d.categories:b.categories,sites:Array.isArray(d.sites)?d.sites:b.sites,
     favs:Array.isArray(d.favs)?d.favs:[],notes:(d.notes&&typeof d.notes==='object')?d.notes:{},customIcons:Array.isArray(d.customIcons)?d.customIcons:[],
     settings:Object.assign({favicons:true},(d.settings&&typeof d.settings==='object')?d.settings:{})};
   if((d.v||0)<2) o.categories.forEach(c=>{if(COLORS[c.id]&&OLD.includes((c.color||'').toLowerCase()))c.color=COLORS[c.id]});
@@ -499,6 +504,11 @@ function normalize(d){
         s.cats=[...new Set(s.cats.map(c=>MAP[c]?'inspi':c))]});
     }
     o.categories=o.categories.filter(c=>!MAP[c.id]);
+  }
+  if((d.v||0)<5){
+    const actu=b.categories.find(c=>c.id==='actu');
+    if(!o.categories.some(c=>c.id==='actu')){const i=o.categories.findIndex(c=>c.id==='inspi');o.categories.splice(i<0?0:i,0,clone(actu))}
+    if(!o.sites.some(s=>s.id==='actuia'||/actuia\.com/.test(s.url||'')))o.sites.unshift(clone(b.sites.find(s=>s.id==='actuia')));
   }
   return o;
 }
